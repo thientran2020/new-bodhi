@@ -39,27 +39,52 @@ export default function AuthButton() {
 
   if (!session) {
     return (
-      <button
-        type="button"
-        onClick={() => signIn("google")}
-        className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[0.8rem] font-semibold transition-colors"
-        style={{
-          backgroundColor: "transparent",
-          color: "#C8A96E",
-          border: "1px solid #C8A96E",
-        }}
-        onMouseEnter={(e) => {
-          (e.currentTarget as HTMLButtonElement).style.backgroundColor =
-            "rgba(200, 169, 110, 0.08)";
-        }}
-        onMouseLeave={(e) => {
-          (e.currentTarget as HTMLButtonElement).style.backgroundColor =
-            "transparent";
-        }}
-      >
-        <GoogleG />
-        Sign in with Google
-      </button>
+      <div className="inline-flex items-center gap-2">
+        <button
+          type="button"
+          onClick={() => signIn("google")}
+          className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-[0.8rem] font-semibold transition-colors"
+          style={{
+            backgroundColor: "transparent",
+            color: "#C8A96E",
+            border: "1px solid #C8A96E",
+          }}
+          onMouseEnter={(e) => {
+            (e.currentTarget as HTMLButtonElement).style.backgroundColor =
+              "rgba(200, 169, 110, 0.08)";
+          }}
+          onMouseLeave={(e) => {
+            (e.currentTarget as HTMLButtonElement).style.backgroundColor =
+              "transparent";
+          }}
+        >
+          <GoogleG />
+          Sign in with Google
+        </button>
+        {(process.env.NODE_ENV === "development" || process.env.NEXT_PUBLIC_DEV_AUTH === "true") && (
+          <button
+            type="button"
+            onClick={() => signIn("dev")}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[0.75rem] font-semibold transition-colors"
+            style={{
+              backgroundColor: "transparent",
+              color: "#8F8A81",
+              border: "1px dashed #4A4A4A",
+            }}
+            onMouseEnter={(e) => {
+              (e.currentTarget as HTMLButtonElement).style.backgroundColor =
+                "rgba(143, 138, 129, 0.08)";
+            }}
+            onMouseLeave={(e) => {
+              (e.currentTarget as HTMLButtonElement).style.backgroundColor =
+                "transparent";
+            }}
+            title="Dev sign-in (development only)"
+          >
+            Dev
+          </button>
+        )}
+      </div>
     );
   }
 

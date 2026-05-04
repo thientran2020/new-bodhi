@@ -84,7 +84,7 @@ ${JSON.stringify(payload, null, 0)}
 Return ONLY a single JSON object whose keys are session ids (strings) and values are one of: "positive", "curious", "struggling". No markdown, no commentary.`;
 
     const response = await client.messages.create({
-      model: "claude-sonnet-4-20250514",
+      model: "claude-sonnet-4-6",
       max_tokens: 1024,
       messages: [{ role: "user", content: userPrompt }],
     });

@@ -1,8 +1,17 @@
 import type { NextAuthOptions } from "next-auth";
 import { MongoDBAdapter } from "@next-auth/mongodb-adapter";
 import GoogleProvider from "next-auth/providers/google";
+import CredentialsProvider from "next-auth/providers/credentials";
 import mongoClientPromise from "./mongoClient";
 import { isLikelyMongoObjectId } from "./mongoId";
+
+// Fixed dev user — only used when NODE_ENV === "development"
+const DEV_USER = {
+  id: "000000000000000000000001",
+  name: "Dev User",
+  email: "dev@localhost",
+  image: null as string | null,
+};
 
 const googleClientId = process.env.GOOGLE_CLIENT_ID;
 const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET;
@@ -39,6 +48,42 @@ export const authOptions: NextAuthOptions = {
       clientId: googleClientId ?? "",
       clientSecret: googleClientSecret ?? "",
     }),
+    ...(process.env.NODE_ENV === "development" || process.env.ENABLE_DEV_AUTH === "true"
+      ? [
+          CredentialsProvider({
+            id: "dev",
+            name: "Dev Account",
+            credentials: {},
+            async authorize() {
+              // Upsert in background — don't block the sign-in response
+              void (async () => {
+                try {
+                  const { connectToDatabase } = await import("./mongodb");
+                  const User = (await import("@/models/User")).default;
+                  await connectToDatabase();
+                  await User.findOneAndUpdate(
+                    { email: DEV_USER.email },
+                    {
+                      $set: { name: DEV_USER.name, lastActiveDate: new Date() },
+                      $setOnInsert: {
+                        experienceLevel: "beginner",
+                        topicsExplored: [],
+                        practicesStarted: [],
+                        preferredTradition: null,
+                        createdAt: new Date(),
+                      },
+                    },
+                    { upsert: true }
+                  );
+                } catch {
+                  // ignore — dev user created lazily on next sign-in
+                }
+              })();
+              return DEV_USER;
+            },
+          }),
+        ]
+      : []),
   ],
   session: { strategy: "jwt" },
   callbacks: {
@@ -128,6 +173,8 @@ export const authOptions: NextAuthOptions = {
     },
     async signIn({ user }) {
       if (!user?.email) return;
+      // Dev account upsert is handled fire-and-forget in authorize(); skip here
+      if (user.email === DEV_USER.email) return;
       try {
         const { connectToDatabase } = await import("./mongodb");
         const User = (await import("@/models/User")).default;

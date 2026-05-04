@@ -43,6 +43,22 @@ export default function AuthGate({ children, message }: AuthGateProps) {
         >
           Sign in with Google
         </button>
+        {(process.env.NODE_ENV === "development" || process.env.NEXT_PUBLIC_DEV_AUTH === "true") && (
+          <button
+            type="button"
+            onClick={() => signIn("dev")}
+            className="px-4 py-2 rounded-full text-sm font-medium"
+            style={{
+              backgroundColor: "transparent",
+              color: "#8F8A81",
+              border: "1px dashed #4A4A4A",
+            }}
+            title="Dev sign-in (development only)"
+          >
+            Dev Sign In
+          </button>
+        )}
+
       </div>
     );
   }

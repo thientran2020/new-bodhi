@@ -209,7 +209,7 @@ export async function POST(req: Request) {
 
           // Pass 1: stream with tools available
           const stream1 = client.messages.stream({
-            model: "claude-sonnet-4-20250514",
+            model: "claude-sonnet-4-6",
             max_tokens: 2048,
             system: personalizedSystemPrompt,
             tools: TOOLS,
@@ -270,7 +270,7 @@ export async function POST(req: Request) {
 
           // Pass 2: stream the follow-up with tool results
           const stream2 = client.messages.stream({
-            model: "claude-sonnet-4-20250514",
+            model: "claude-sonnet-4-6",
             max_tokens: 4096,
             system: personalizedSystemPrompt,
             tools: TOOLS,
@@ -299,9 +299,16 @@ export async function POST(req: Request) {
           controller.close();
         } catch (err) {
           console.error("[api/chat] stream error:", err);
+          const apiErr = err as { status?: number; error?: { message?: string } };
+          let tail = "\n\n_I could not finish that reply. Please try again._";
+          if (apiErr?.status === 400 && apiErr?.error?.message?.includes("credit balance")) {
+            tail = "\n\n_The AI service is unavailable: insufficient API credits. Please add credits at console.anthropic.com._";
+          } else if (apiErr?.status === 401) {
+            tail = "\n\n_The AI service is unavailable: invalid API key. Please check ANTHROPIC_API_KEY in .env.local._";
+          } else if (apiErr?.status === 529 || apiErr?.status === 503) {
+            tail = "\n\n_The AI service is temporarily overloaded. Please try again in a moment._";
+          }
           try {
-            const tail =
-              "\n\n_I could not finish that reply. Please try again._";
             controller.enqueue(encoder.encode(tail));
             controller.close();
           } catch {
