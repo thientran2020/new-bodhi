@@ -1,0 +1,30 @@
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo_data:/data/db
+    # Expose to host so you can inspect the DB with MongoDB Compass if needed
+    ports:
+      - "27017:27017"
+
+  app:
+    build: .
+    image: bodhi-app:latest
+    ports:
+      - "3000:3000"
+    # Pull API keys and secrets from your existing .env.local file
+    env_file: .env.local
+    environment:
+      # Override the local MongoDB URI to reach the mongo service inside Docker
+      MONGODB_URI: mongodb://mongo:27017/bodhi
+      # Required by NextAuth — must match the URL you open in the browser
+      NEXTAUTH_URL: http://localhost:3000
+      # Enables the dev CredentialsProvider in auth.ts at runtime (server-side)
+      ENABLE_DEV_AUTH: "true"
+    depends_on:
+      - mongo
+    restart: unless-stopped
+
+volumes:
+  mongo_data:
